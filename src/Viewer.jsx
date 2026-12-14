@@ -360,7 +360,7 @@ export default function Viewer({
             dragging={dragging && showUpper}
             onMoveDrag={onMoveDrag}
           />
-          <ToothLabels jaw="upper" labels={toothLabels.upper} parts={segParts.upper} show={showNumbers && showUpper} />
+          <ToothLabels jaw="upper" labels={toothLabels.upper} parts={segParts.upper} show={showNumbers && showUpper && segVisible.upperTeeth} />
         </group>
         <group visible={showLower}>
           <Jaw
@@ -371,7 +371,7 @@ export default function Viewer({
             dragging={dragging && showLower}
             onMoveDrag={onMoveDrag}
           />
-          <ToothLabels jaw="lower" labels={toothLabels.lower} parts={segParts.lower} show={showNumbers && showLower} />
+          <ToothLabels jaw="lower" labels={toothLabels.lower} parts={segParts.lower} show={showNumbers && showLower && segVisible.lowerTeeth} />
         </group>
       </group>
 
