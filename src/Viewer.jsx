@@ -17,12 +17,19 @@ const LABEL_LIFT_MM = 6; // only one point per tooth in the number file: the bub
 const FRONT_DIRECTION = -1; // -1 = camera on the -Y side
 const CAMERA_UP = [0, 0, 1]; // Z is up in the scans
 const FIT_MARGIN = 1.1; // smaller = closer
+const HANDLE_REACH_MM = 1.5; // a LAT point up to this far behind the scan surface can still be clicked
+
 
 const noRaycast = () => null; // makes an object "invisible" for mouse picking
 const meshRaycast = THREE.Mesh.prototype.raycast; // normal picking
 
 // Gum.stl is gum, every other file (11.stl, 12.stl, ...) is a tooth
 const isGum = (fileName) => fileName.toLowerCase().includes("gum");
+function blockUnlessHandleNear(e) {
+  const handle = e.intersections.find((i) => i.object.userData.latHandle);
+  if (handle && handle.distance - e.distance < HANDLE_REACH_MM) return;
+  e.stopPropagation();
+}
 
 // ---------------- One jaw: the raw scan, or the separated gum and teeth ----------------
 // while a LAT point is dragged, the point follows the mouse over this surface
@@ -60,7 +67,8 @@ function Jaw({ geo, parts, showTeeth, showGum, dragging, onMoveDrag }) {
 
   // before Segment: the raw scan
   return (
-    <mesh geometry={geo} onPointerDown={(e) => e.stopPropagation()} onPointerMove={moveHandler}>
+    // <mesh geometry={geo} onPointerDown={(e) => e.stopPropagation()} onPointerMove={moveHandler}>
+        <mesh geometry={geo} onPointerDown={(e) => blockUnlessHandleNear(e)} onPointerMove={moveHandler}>
       <meshStandardMaterial
         color={JAW_COLOR}
         side={THREE.DoubleSide}
@@ -98,6 +106,7 @@ function LatSpline({ jaw, curve, dragging, onStartDrag }) {
           renderOrder={11}
           // while dragging, the points must not block the mouse
           raycast={dragging ? noRaycast : meshRaycast}
+             userData={{ latHandle: true }}
           onPointerDown={(e) => {
             e.stopPropagation();
             if (controls) controls.enabled = false; // stop rotating the model

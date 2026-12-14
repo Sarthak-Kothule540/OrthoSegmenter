@@ -271,9 +271,12 @@ export default function App() {
       const result = await saveLatCurve(BACKEND_URL, d.jaw, curve);
       setMessage(result.message);
       setTimeout(() => setMessage((m) => (m === result.message ? "" : m)), 2000);
-    } catch (err) {
-      setMessage(`Could not save the LAT: ${err.message}`);
+          } catch (err) {
+      const text = `Could not save the LAT: ${err.message}`;
+      setMessage(text);
+      setTimeout(() => setMessage((m) => (m === text ? "" : m)), 2000);
     }
+   
   }, []);
 
   const showSeg = shownStep === "segment";
