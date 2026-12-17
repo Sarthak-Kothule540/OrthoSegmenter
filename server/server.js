@@ -820,3 +820,23 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => console.log(`OrthoSegmenter backend running on http://localhost:${PORT}  (${VERSION})`));
+
+//handleIdentifyLat
+// 
+    // if (!hasClean) {
+    //   setProgress(null);
+    //   setMessage("Please run Clean Model first");
+    //   return;
+    // }
+
+
+
+//runIdentifyLat  delete this
+// //  for (const jaw of JAWS) {
+//     if (!fs.existsSync(jawPaths(jaw).cleanCopy)) throw new Error("Please run Clean Model first");
+//   }
+
+//    fs.copyFileSync(cleanCopy, inputFile); // the segmenter's input is the cleaned scan
+
+
+//    if (fs.existsSync(cleanCopy)) fs.copyFileSync(cleanCopy, inputFile); // cleaned scan if Clean Model ran, else the upload
