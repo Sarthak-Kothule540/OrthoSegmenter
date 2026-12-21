@@ -7,8 +7,23 @@ import { TrackballControls, Html, Line } from "@react-three/drei";
 const JAW_COLOR = "#F7E0C5"; // raw scan
 const GUM_COLOR = "#D47575"; // gum after Segment
 const TEETH_COLOR = "#EEDBD8"; // teeth after Segment
-const LINE_COLOR = "green"; // LAT spline
-const HANDLE_COLOR = "#4a5cff"; // editable LAT points
+// const LINE_COLOR = "green"; // LAT spline
+// const HANDLE_COLOR = "#4a5cff"; // editable LAT points
+// every tooth gets its own LAT colour, listed along the arch 18->28 (48->38), so neighbours always differ
+const LAT_COLORS = [
+  "#00897b", "#e6194b", "#1e50c8", "#f07800", "#8e24aa", "#2e9e3e", "#e91e8c", "#0d1b6e",
+  "#8b4513", "#00acc1", "#7b0000", "#b8860b", "#5e35b1", "#6aa000", "#039be5", "#546e7a",
+];
+function latColor(id, index) {
+  const n = parseInt(String(id).match(/\d{2}/)?.[0], 10);
+  const quadrant = Math.floor(n / 10);
+  const place = n % 10;
+  if (place >= 1 && place <= 8) {
+    if (quadrant === 1 || quadrant === 4) return LAT_COLORS[8 - place];
+    if (quadrant === 2 || quadrant === 3) return LAT_COLORS[7 + place];
+  }
+  return LAT_COLORS[index % LAT_COLORS.length];
+}
 const TUBE_RADIUS = 0.08; // thickness of the LAT line (mm)
 const HANDLE_RADIUS = 0.3; // size of the editable points (mm)
 const SPLINE_SAMPLES = 200; // smoothness of the LAT line
@@ -81,7 +96,7 @@ function Jaw({ geo, parts, showTeeth, showGum, dragging, onMoveDrag }) {
 }
 
 // ---------------- The LAT of one tooth: green closed line with blue points you can drag ----------------
-function LatSpline({ jaw, curve, dragging, onStartDrag }) {
+function LatSpline({ jaw, curve, color, dragging, onStartDrag }) {
   const controls = useThree((state) => state.controls);
 
   // smooth closed spline through the editable points, drawn as a thin tube
@@ -95,7 +110,7 @@ function LatSpline({ jaw, curve, dragging, onStartDrag }) {
     <>
       {tubeGeometry && (
         <mesh geometry={tubeGeometry} renderOrder={10} raycast={noRaycast}>
-          <meshBasicMaterial color={LINE_COLOR} />
+          <meshBasicMaterial color={color} />
         </mesh>
       )}
 
@@ -116,7 +131,7 @@ function LatSpline({ jaw, curve, dragging, onStartDrag }) {
           onPointerOut={() => (document.body.style.cursor = "default")}
         >
           <sphereGeometry args={[HANDLE_RADIUS, 12, 12]} />
-          <meshBasicMaterial color={HANDLE_COLOR} />
+          <meshBasicMaterial color={color} />
         </mesh>
       ))}
     </>
@@ -126,8 +141,10 @@ function LatSpline({ jaw, curve, dragging, onStartDrag }) {
 function LatCurves({ jaw, curves, dragging, onStartDrag }) {
   return (
     <>
-      {curves.map((c) => (
-        <LatSpline key={c.id} jaw={jaw} curve={c} dragging={dragging} onStartDrag={onStartDrag} />
+      {/* {curves.map((c) => (
+        <LatSpline key={c.id} jaw={jaw} curve={c} dragging={dragging} onStartDrag={onStartDrag} /> */}
+              {curves.map((c, i) => (
+        <LatSpline key={c.id} jaw={jaw} curve={c} color={latColor(c.id, i)} dragging={dragging} onStartDrag={onStartDrag} />
       ))}
     </>
   );

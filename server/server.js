@@ -673,6 +673,7 @@ async function runIdentifyLat() {
   for (const [i, jaw] of JAWS.entries()) {
     const { inputFile, outputDir, cleanCopy } = jawPaths(jaw);
     fs.copyFileSync(cleanCopy, inputFile); // the segmenter's input is the cleaned scan
+    //  if (fs.existsSync(cleanCopy)) fs.copyFileSync(cleanCopy, inputFile); // cleaned scan if Clean Model ran, else the upload
     job.label = `Segmenting ${jaw} jaw...`;
     job.percent = Math.round((i / 3) * 100);
     fs.rmSync(outputDir, { recursive: true, force: true });
