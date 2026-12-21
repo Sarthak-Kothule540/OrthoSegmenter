@@ -677,8 +677,14 @@ export default function App() {
     if (busy) return;
     setMessage("");
     const jaws = ["upper", "lower"].filter((jaw) => segFiles[jaw].length > 0);
-    if (jaws.length === 0) {
-      setMessage("No segmented teeth yet. Please run Segment first.");
+    // if (jaws.length === 0) {
+    //   setMessage("No segmented teeth yet. Please run Segment first.");
+    //   return;
+    // }
+        if (jaws.length === 0) {
+      const text = "No segmented teeth yet. Please run Segment first.";
+      setMessage(text);
+      setTimeout(() => setMessage((m) => (m === text ? "" : m)), 2000); // hide after 2 seconds
       return;
     }
 
