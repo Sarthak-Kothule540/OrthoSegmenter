@@ -419,7 +419,7 @@ import ProgressBar from "./ProgressBar.jsx";
 import { VIEW_ICONS } from "./viewIcons.jsx";
 
 // first bar: File opens the upload window; Clean Model, Identify LAT and Segment run the exes
-const TABS = ["File", "Clean Model", "Identify LAT", "Segment"];
+const TABS = ["File", "Clean Model", "Identify LAT", "Segment", "Export"];
 const TAB_STEP = { "Clean Model": "clean", "Identify LAT": "lat", Segment: "segment" };
 const VIEWS = ["Front View", "Back View", "Top View", "Bottom View", "Left View", "Right View"];
 
@@ -452,6 +452,7 @@ export default function TopBar({
   onCleanModel,
   onIdentifyLat,
   onSegment,
+  onExport,
   shownStep, // the step whose result is shown: "clean", "lat", "segment" or null
   busy, // the step that is running now (same names), or null
   progress,
@@ -513,7 +514,9 @@ export default function TopBar({
                 if (tab === "File") openFileDialog(); // File only opens the upload window
                 else if (tab === "Clean Model") onCleanModel();
                 else if (tab === "Identify LAT") onIdentifyLat();
-                else onSegment();
+                // else onSegment();
+                else if (tab === "Segment") onSegment();
+                else onExport(); // Export: choose a folder, the teeth and gum are saved there
               }}
               style={{
                 ...styles.tabButton,

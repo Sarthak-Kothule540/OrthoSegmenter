@@ -376,6 +376,8 @@ export default function App() {
   const [segVisible, setSegVisible] = useState(ALL_VISIBLE);
   const [toothLabels, setToothLabels] = useState(NO_LISTS);
   const [showNumbers, setShowNumbers] = useState(true);
+    // the gum and teeth STL files Segment wrote ({ name, url } per jaw), saved by Export
+  const [segFiles, setSegFiles] = useState(NO_LISTS);
 
   // Clean Model result: the cleaned scan of each jaw (shown instead of the upload from then on)
   const [cleaned, setCleaned] = useState(NO_JAWS);
@@ -399,6 +401,7 @@ export default function App() {
     setLatCurves(NO_LISTS);
     latCurvesRef.current = NO_LISTS;
     setSegParts(NO_JAWS);
+    setSegFiles(NO_LISTS);
     setToothLabels(NO_LISTS);
     setSegVisible(ALL_VISIBLE);
     setShownStep(null);
@@ -524,6 +527,7 @@ export default function App() {
       setLatCurves(NO_LISTS);
       latCurvesRef.current = NO_LISTS;
       setSegParts(NO_JAWS);
+      setSegFiles(NO_LISTS);
       setToothLabels(NO_LISTS);
       setSegVisible(ALL_VISIBLE);
       setShownStep("clean");
@@ -563,6 +567,7 @@ export default function App() {
       latCurvesRef.current = curves;
       setLatCurves(curves);
       setSegParts(NO_JAWS); // back to the raw scans
+      setSegFiles(NO_LISTS);
       setToothLabels(NO_LISTS);
       setSegVisible(ALL_VISIBLE);
       setShownStep("lat");
@@ -605,6 +610,7 @@ export default function App() {
       // gum and teeth of both jaws download at the same time
       const [u, l] = await Promise.all([loadStlParts(job.result.stl.upper, stamp), loadStlParts(job.result.stl.lower, stamp)]);
       setSegParts({ upper: u, lower: l });
+            setSegFiles({ upper: job.result.stl.upper || [], lower: job.result.stl.lower || [] });
       setSegVisible(ALL_VISIBLE); // the four buttons start with everything visible
       setToothLabels({ upper: makeToothLabels(job.result.numbers.upper), lower: makeToothLabels(job.result.numbers.lower) });
       setShowNumbers(true);
@@ -649,6 +655,7 @@ export default function App() {
 
     // the old Segment result was made from the old LAT, so Segment must run again
     setSegParts(NO_JAWS);
+    setSegFiles(NO_LISTS);
     setToothLabels(NO_LISTS);
     try {
       const curve = latCurvesRef.current[d.jaw].find((c) => c.id === d.id);
@@ -659,6 +666,71 @@ export default function App() {
       setMessage(`Could not save the LAT: ${err.message}`);
     }
   }, []);
+
+    // ---------------- Export: save the separated teeth and gum of Segment ----------------
+  // Chrome / Edge open a "choose folder" window. In the folder you pick, an Upper and a Lower
+  // folder are made, each with that jaw's teeth (11.stl, 12.stl ...) and Gum.stl, named as Segment wrote them.
+  // Other browsers (no folder window) download the files to Downloads instead (Upper_11.stl ...).
+  const EXPORT_FOLDERS = { upper: "Upper", lower: "Lower" };
+
+  const handleExport = async () => {
+    if (busy) return;
+    setMessage("");
+    const jaws = ["upper", "lower"].filter((jaw) => segFiles[jaw].length > 0);
+    if (jaws.length === 0) {
+      setMessage("No segmented teeth yet. Please run Segment first.");
+      return;
+    }
+
+    // 1. ask where to save (before downloading, so the window opens at once)
+    let folder = null;
+    if (window.showDirectoryPicker) {
+      try {
+        folder = await window.showDirectoryPicker({ id: "orthosegmenter-export", mode: "readwrite" });
+      } catch (err) {
+        if (err.name === "AbortError") return; // the window was closed: nothing is saved
+        setMessage(err.message);
+        return;
+      }
+    }
+
+    try {
+      const stamp = Date.now();
+      for (const jaw of jaws) {
+        const jawFolder = folder ? await folder.getDirectoryHandle(EXPORT_FOLDERS[jaw], { create: true }) : null;
+        for (const f of segFiles[jaw]) {
+          // 2. get each file from the backend and save it
+          const r = await fetch(`${BACKEND_URL}${f.url}?t=${stamp}`);
+          if (!r.ok) throw new Error(`${f.name} could not be loaded (status ${r.status})`);
+          const blob = await r.blob();
+
+          if (jawFolder) {
+            // write into the chosen folder (a file with the same name is replaced)
+            const handle = await jawFolder.getFileHandle(f.name, { create: true });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+          } else {
+            // no folder window in this browser: normal download
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${EXPORT_FOLDERS[jaw]}_${f.name}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+          }
+        }
+      }
+      // no "saved" text in the top bar; only a missing jaw is reported
+      const missing = ["upper", "lower"].filter((jaw) => segFiles[jaw].length === 0);
+      if (missing.length) setMessage(`No segmented files for the ${missing.join(" ")} jaw.`);
+    } catch (err) {
+      setMessage(err.message === "Failed to fetch" ? "No answer from the backend. Is the OrthoSegmenter server running?" : err.message);
+    }
+  };
+
 
   const showSeg = shownStep === "segment";
 
@@ -672,6 +744,7 @@ export default function App() {
         onCleanModel={handleCleanModel}
         onIdentifyLat={handleIdentifyLat}
         onSegment={handleSegment}
+        onExport={handleExport}
         shownStep={shownStep}
         busy={busy}
         progress={progress}
